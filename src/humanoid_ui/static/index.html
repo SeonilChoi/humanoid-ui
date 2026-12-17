@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>humanoid-ui</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <span class="brand">humanoid-ui</span>
+  <span id="robot-addr" class="muted"></span>
+  <span class="spacer"></span>
+  <span class="muted">Not a safety function: stop the robot with the emergency stop or the joystick.</span>
+</header>
+<main>
+  <section id="status-panel" aria-labelledby="status-title">
+    <h2 id="status-title">Robot</h2>
+    <div id="lost" class="lost" hidden>
+      <div class="lost-title">Link lost</div>
+      <div id="lost-detail" class="muted"></div>
+    </div>
+    <div id="warnings"></div>
+    <dl class="grid">
+      <dt>Link</dt><dd id="s-link">-</dd>
+      <dt>Mode</dt><dd id="s-mode">-</dd>
+      <dt>Policy</dt><dd id="s-policy">-</dd>
+      <dt>Stop</dt><dd id="s-stop">-</dd>
+      <dt>Fallen</dt><dd id="s-fallen">-</dd>
+      <dt>Switching</dt><dd id="s-switching">-</dd>
+      <dt>Pose settled</dt><dd id="s-settled">-</dd>
+      <dt>Watchdog</dt><dd id="s-watchdog">-</dd>
+      <dt>Command vx vy wz</dt><dd id="s-cmd" class="mono">-</dd>
+      <dt>Measured vx vy wz</dt><dd id="s-meas" class="mono">-</dd>
+      <dt>Battery</dt><dd id="s-battery">-</dd>
+      <dt>Last switch</dt><dd id="s-switch">-</dd>
+      <dt>Commanders</dt><dd id="s-commanders">-</dd>
+      <dt>Updated</dt><dd id="s-age">-</dd>
+    </dl>
+  </section>
+  <section id="chat-panel" aria-labelledby="chat-title">
+    <div class="chat-head">
+      <h2 id="chat-title">Text commands</h2>
+      <span id="chat-model" class="muted"></span>
+      <span class="spacer"></span>
+      <button id="reset" type="button">New conversation</button>
+    </div>
+    <div id="chat-note" class="note" hidden></div>
+    <div id="log" aria-live="polite"></div>
+    <form id="form">
+      <input id="input" type="text" autocomplete="off" placeholder="e.g. walk forward slowly for 2 seconds" aria-label="Command">
+      <button id="send" type="submit">Send</button>
+    </form>
+    <div id="form-error" class="error" hidden></div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
