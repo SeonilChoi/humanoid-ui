@@ -1,7 +1,7 @@
 [project]
 name = "humanoid-ui"
 version = "0.1.0"
-description = "Operator web screen for the humanoid robot: status view and text commands through Claude"
+description = "Operator web screen for the humanoid robot: status view and text commands through an LLM"
 requires-python = ">=3.10"
 dependencies = [
     "humanoid-interfaces",

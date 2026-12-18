@@ -30,7 +30,7 @@ class CommanderTracker:
     """Counts the commanders sending heartbeats on the link.
 
     Each gateway numbers its heartbeats 0, 1, 2, ... Two gateways on one robot show up as two interleaved counter
-    sequences. One robot should have one commander at a time (the screen's chat and a Claude Code session must not
+    sequences. One robot should have one commander at a time (the screen's chat and another LLM client session must not
     both drive it), so the screen warns when it sees more than one.
     """
 

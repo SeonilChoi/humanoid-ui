@@ -34,7 +34,7 @@ function handle(m) {
     case "assistant_delta": return onDelta(m.text);
     case "tool_call": return onToolCall(m);
     case "tool_result": return onToolResult(m);
-    case "turn_end": bubble = null; if (m.stop_reason === "refusal") addNotice("Claude declined this request."); return setRunning(false);
+    case "turn_end": bubble = null; if (m.stop_reason === "refusal") addNotice("The LLM declined this request."); return setRunning(false);
     case "error": bubble = null; addError(m.message); return setRunning(false);
     case "notice": return addNotice(m.message);
     case "reset_done": $("log").replaceChildren(); cards.clear(); return;
@@ -87,7 +87,7 @@ function onStatus(m) {
     setField("s-battery", r.battery_soc === null ? "unknown" : `${Math.round(r.battery_soc * 100)} %`);
   }
   const warns = [];
-  if (m.commanders > 1) warns.push("More than one commander is sending heartbeats to this robot. Use one at a time (this screen or a Claude Code session).");
+  if (m.commanders > 1) warns.push("More than one commander is sending heartbeats to this robot. Use one at a time (this screen or another LLM client session).");
   if (r && r.mode === "joystick") warns.push("Joystick mode: the joystick has the robot; text commands are rejected.");
   $("warnings").replaceChildren(...warns.map((t) => { const d = document.createElement("div"); d.className = "warnbox"; d.textContent = t; return d; }));
 }

@@ -1,4 +1,4 @@
-"""Chat loop with a scripted Claude and a fake gateway: approval gates, declines, errors."""
+"""Chat loop with a scripted LLM and a fake gateway: approval gates, declines, errors."""
 
 import asyncio
 import json

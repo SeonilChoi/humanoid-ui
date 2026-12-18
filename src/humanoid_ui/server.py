@@ -1,7 +1,7 @@
 """Operator web screen: robot status and text commands, served to a browser on this PC.
 
 Not a safety function (D16): stopping the robot is the wireless or wired emergency stop and the joystick. The screen
-has no control that drives the robot directly; text commands go through Claude and the gateway's checks.
+has no control that drives the robot directly; text commands go through the LLM and the gateway's checks.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ def _loopback(host: str) -> bool:
 
 
 class App:
-    """Shared state of the running screen: one status view, one gateway, one Claude client."""
+    """Shared state of the running screen: one status view, one gateway, one LLM client."""
 
     def __init__(self, settings: Settings, start_link: bool = True, start_chat: bool = True,
                  port=None, client=None):
