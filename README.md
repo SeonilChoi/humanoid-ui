@@ -34,8 +34,11 @@ uv run pytest
 
 The gateway needs its own venv (`../humanoid-llm-gateway/.venv`, see its README).
 
-LLM API credentials, for text commands: `ant auth login` (or set `ANTHROPIC_API_KEY`). Without them the
-status view still works and the chat says what is missing.
+LLM API for text commands: `chat.provider` and `chat.model` in `config/ui.yaml`. The default is `gemini`
+(`gemini-3.8-flash`, key in `GEMINI_API_KEY` from Google AI Studio); `anthropic` is the other one
+(`ant auth login` or `ANTHROPIC_API_KEY`). Without a key the status view still works and the chat says what is
+missing. On the Gemini free tier, prompts may be used to improve Google's products: do not send personal data
+through it.
 
 ## Run
 

@@ -14,7 +14,7 @@ def settings(chat_enabled=True):
     gw = GatewaySettings(dir=Path("."), config=Path("gateway.yaml"), python=Path("python"),
                          robot_kind="zenoh", connect="tcp/127.0.0.1:7447")
     return Settings(host="127.0.0.1", port=8080, gateway=gw, status=StatusSettings(push_period=0.05),
-                    chat=ChatSettings(enabled=chat_enabled))
+                    chat=ChatSettings(provider="anthropic", enabled=chat_enabled))
 
 
 def test_websocket_sends_info_then_status_and_runs_chat():

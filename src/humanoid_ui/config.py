@@ -31,7 +31,8 @@ class StatusSettings:
 @dataclass
 class ChatSettings:
     enabled: bool = True
-    model: str = "claude-opus-5-5"
+    provider: str = "gemini"
+    model: str = "gemini-3.8-flash"
     effort: str = "medium"
     max_tokens: int = 16000
     fallbacks: bool = True

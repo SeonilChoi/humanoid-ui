@@ -17,10 +17,11 @@ status:
 
 chat:
   enabled: true
-  model: claude-opus-5-5
-  effort: medium             # low | medium | high | xhigh | max
+  provider: gemini           # LLM API: gemini (default) | anthropic. Test each candidate with the same scenarios (D44)
+  model: gemini-3.8-flash    # model id of that API (anthropic: e.g. claude-opus-5-5)
   max_tokens: 16000
-  fallbacks: true            # server-side refusal fallback (beta server-side-fallback-2026-07-01, "default")
+  effort: medium             # anthropic only: low | medium | high | xhigh | max
+  fallbacks: true            # anthropic only: server-side refusal fallback (beta server-side-fallback-2026-07-01)
   confirm_moving_tools: true # walk, set_stand_pose, switch_policy wait for the operator (as in test stage S0)
   moving_tools: [walk, set_stand_pose, switch_policy]
   approval_timeout: 60.0     # s; no answer = declined

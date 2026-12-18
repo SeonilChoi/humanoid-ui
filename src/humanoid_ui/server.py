@@ -69,10 +69,16 @@ class App:
                 await self.port.start()
             except Exception as e:  # noqa: BLE001
                 self.gateway_note = str(e)
-        if self.port is not None and self.client is None:
-            import anthropic
+        if self.port is not None and self.client is None and self.chat_error is None:
+            from .chat import chat_class, make_client
 
-            self.client = anthropic.AsyncAnthropic()
+            try:
+                self.client = make_client(self.s.chat)
+            except Exception as e:  # noqa: BLE001 - no API key, unknown provider: the status view still runs
+                try:
+                    self.chat_error = chat_class(self.s.chat.provider).CREDENTIALS_HINT
+                except ValueError:
+                    self.chat_error = str(e)
 
     async def stop(self) -> None:
         if self.port is not None and hasattr(self.port, "close"):
@@ -140,9 +146,9 @@ def create_app(settings: Settings, **kw) -> FastAPI:
 
         chat = None
         if state.port is not None and state.chat_error is None:
-            from .chat import Chat
+            from .chat import make_chat
 
-            chat = Chat(settings.chat, state.port, state.client, state.turn_lock)
+            chat = make_chat(settings.chat, state.port, state.client, state.turn_lock)
         turn: Optional[asyncio.Task] = None
 
         async def push() -> None:

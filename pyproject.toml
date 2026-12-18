@@ -5,6 +5,7 @@ description = "Operator web screen for the humanoid robot: status view and text 
 requires-python = ">=3.10"
 dependencies = [
     "humanoid-interfaces",
+    "google-genai>=1.30",
     "anthropic>=0.70",
     "mcp>=1.2",
     "eclipse-zenoh>=1.0",

@@ -1,4 +1,4 @@
-"""Chat loop with a scripted LLM and a fake gateway: approval gates, declines, errors."""
+"""Chat loop over the Anthropic API with a scripted LLM and a fake gateway: approval gates, declines, errors."""
 
 import asyncio
 import json
@@ -8,7 +8,7 @@ import anthropic
 import httpx
 import pytest
 
-from humanoid_ui.chat import CREDENTIALS_HINT, Chat
+from humanoid_ui.chat_anthropic import AnthropicChat
 from humanoid_ui.config import ChatSettings
 
 
@@ -74,9 +74,9 @@ def msg(content, stop):
 
 
 def make(responses, **kw):
-    s = ChatSettings(approval_timeout=kw.pop("approval_timeout", 5.0), **kw)
+    s = ChatSettings(provider="anthropic", approval_timeout=kw.pop("approval_timeout", 5.0), **kw)
     port, client = FakePort(), FakeClient(responses)
-    return Chat(s, port, client, asyncio.Lock()), port, client
+    return AnthropicChat(s, port, client, asyncio.Lock()), port, client
 
 
 async def run(chat, text_in, answer=None):
@@ -144,7 +144,7 @@ async def test_auth_error_drops_the_turn_and_explains():
     err = anthropic.AuthenticationError("no key", response=httpx.Response(401, request=req), body=None)
     chat, _, _ = make([err])
     ev = await run(chat, "hello")
-    assert ev == [{"type": "error", "message": CREDENTIALS_HINT}]
+    assert ev == [{"type": "error", "message": AnthropicChat.CREDENTIALS_HINT}]
     assert chat.messages == []
 
 
@@ -166,7 +166,7 @@ async def test_non_object_tool_input_is_not_sent(bad):
 async def test_missing_credentials_type_error_is_explained():
     err = TypeError("Could not resolve authentication method. Expected one of api_key, auth_token, or credentials")
     chat, _, _ = make([err])
-    assert await run(chat, "hello") == [{"type": "error", "message": CREDENTIALS_HINT}]
+    assert await run(chat, "hello") == [{"type": "error", "message": AnthropicChat.CREDENTIALS_HINT}]
     assert chat.messages == []
 
 
