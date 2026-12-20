@@ -116,3 +116,9 @@ async def test_rate_limit_and_network_errors_are_explained():
     chat, _, _ = make([err, httpx.ConnectError("down")])
     assert "rate limit" in (await run(chat, "a"))[0]["message"]
     assert "network" in (await run(chat, "b"))[0]["message"]
+
+
+async def test_system_prompt_can_be_replaced():
+    chat, _, client = make([[chunk(text("ok"), finish="STOP")]], system="scoring prompt")
+    await run(chat, "hi")
+    assert client.requests[0]["config"].system_instruction == "scoring prompt"

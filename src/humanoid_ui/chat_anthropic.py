@@ -6,7 +6,7 @@ from typing import Any
 
 import anthropic
 
-from .chat import SYSTEM, Chat, Emit
+from .chat import Chat, Emit
 
 
 class AnthropicChat(Chat):
@@ -19,7 +19,7 @@ class AnthropicChat(Chat):
         req: dict[str, Any] = {
             "model": self.s.model,
             "max_tokens": self.s.max_tokens,
-            "system": SYSTEM,
+            "system": self.system,
             "tools": tools,
             "messages": self.messages,
             "output_config": {"effort": self.s.effort},

@@ -143,6 +143,7 @@ class Chat:
 
     def __init__(self, settings: ChatSettings, port: ToolPort, client: Any, turn_lock: asyncio.Lock):
         self.s, self.port, self.client, self.turn_lock = settings, port, client, turn_lock
+        self.system = settings.system or SYSTEM
         self.messages: list[Any] = []
         self._approvals: dict[str, asyncio.Future] = {}
 
@@ -215,6 +216,7 @@ class Chat:
 
 
 PROVIDERS = ("gemini", "anthropic")
+DEFAULT_MODELS = {"gemini": "gemini-3.8-flash", "anthropic": "claude-opus-5-5"}
 
 
 def chat_class(provider: str) -> type[Chat]:

@@ -12,7 +12,7 @@ from typing import Any
 import httpx
 from google.genai import errors, types
 
-from .chat import SYSTEM, Chat, Emit
+from .chat import Chat, Emit
 
 REFUSALS = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "IMAGE_SAFETY"}
 
@@ -29,7 +29,7 @@ class GeminiChat(Chat):
         decls = [types.FunctionDeclaration(name=t["name"], description=t["description"],
                                            parameters_json_schema=t["input_schema"]) for t in tools]
         return types.GenerateContentConfig(
-            system_instruction=SYSTEM,
+            system_instruction=self.system,
             max_output_tokens=self.s.max_tokens,
             tools=[types.Tool(function_declarations=decls)],
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),

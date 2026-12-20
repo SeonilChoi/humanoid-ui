@@ -40,6 +40,7 @@ class ChatSettings:
     moving_tools: list[str] = field(default_factory=lambda: ["walk", "set_stand_pose", "switch_policy"])
     approval_timeout: float = 60.0
     max_tool_rounds: int = 20
+    system: Optional[str] = None   # system prompt text; None: the operator-screen prompt (chat.SYSTEM)
 
 
 @dataclass
