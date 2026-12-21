@@ -6,6 +6,7 @@ turn is kept as it came, every part included, so thought signatures go back with
 
 from __future__ import annotations
 
+import asyncio
 import itertools
 from typing import Any
 
@@ -15,12 +16,14 @@ from google.genai import errors, types
 from .chat import Chat, Emit
 
 REFUSALS = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "IMAGE_SAFETY"}
+TRANSIENT = {500, 502, 503, 504}   # server side and temporary (e.g. 503 "high demand"): the request is sent again
 
 
 class GeminiChat(Chat):
     CREDENTIALS_HINT = "LLM API key is missing or invalid: set GEMINI_API_KEY (a Google AI Studio key), then restart."
 
     _ids = itertools.count(1)
+    retry_waits = (2.0, 5.0, 10.0)   # s before each new attempt; nothing was shown or run yet, so a retry is safe
 
     def _user_message(self, text: str) -> Any:
         return types.Content(role="user", parts=[types.Part.from_text(text=text)])
@@ -50,21 +53,29 @@ class GeminiChat(Chat):
     async def _turn(self, emit: Emit) -> None:
         config = self._config(await self.port.tools())
         for _ in range(self.s.max_tool_rounds):
-            parts: list[types.Part] = []
-            finish = None
-            stream = await self.client.aio.models.generate_content_stream(
-                model=self.s.model, contents=list(self.messages), config=config)
-            async for chunk in stream:
-                feedback = getattr(chunk, "prompt_feedback", None)
-                if feedback is not None and getattr(feedback, "block_reason", None):
-                    finish = "SAFETY"
-                for cand in (chunk.candidates or [])[:1]:
-                    for p in (cand.content.parts if cand.content and cand.content.parts else []):
-                        parts.append(p)
-                        if p.text and not p.thought:
-                            await emit({"type": "assistant_delta", "text": p.text})
-                    if cand.finish_reason:
-                        finish = getattr(cand.finish_reason, "name", str(cand.finish_reason))
+            for attempt in itertools.count():
+                parts: list[types.Part] = []
+                finish = None
+                try:
+                    stream = await self.client.aio.models.generate_content_stream(
+                        model=self.s.model, contents=list(self.messages), config=config)
+                    async for chunk in stream:
+                        feedback = getattr(chunk, "prompt_feedback", None)
+                        if feedback is not None and getattr(feedback, "block_reason", None):
+                            finish = "SAFETY"
+                        for cand in (chunk.candidates or [])[:1]:
+                            for p in (cand.content.parts if cand.content and cand.content.parts else []):
+                                parts.append(p)
+                                if p.text and not p.thought:
+                                    await emit({"type": "assistant_delta", "text": p.text})
+                            if cand.finish_reason:
+                                finish = getattr(cand.finish_reason, "name", str(cand.finish_reason))
+                    break
+                except errors.APIError as e:
+                    # only before anything arrived: a half-received reply is not asked for twice
+                    if e.code not in TRANSIENT or parts or attempt >= len(self.retry_waits):
+                        raise
+                    await asyncio.sleep(self.retry_waits[attempt])
             if parts:
                 self.messages.append(types.Content(role="model", parts=parts))
 

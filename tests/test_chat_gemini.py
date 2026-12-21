@@ -123,3 +123,23 @@ async def test_system_prompt_can_be_replaced():
     chat, _, client = make([[chunk(text("ok"), finish="STOP")]], system="scoring prompt")
     await run(chat, "hi")
     assert client.requests[0]["config"].system_instruction == "scoring prompt"
+
+
+def busy(code=503):
+    return errors.APIError(code, {"error": {"code": code, "message": "high demand", "status": "UNAVAILABLE"}})
+
+
+async def test_a_busy_server_is_asked_again(monkeypatch):
+    monkeypatch.setattr(GeminiChat, "retry_waits", (0.0, 0.0))
+    chat, _, client = make([busy(), busy(), [chunk(text("hi"), finish="STOP")]])
+    ev = await run(chat, "hello")
+    assert ev == [{"type": "assistant_delta", "text": "hi"}, {"type": "turn_end", "stop_reason": "end_turn"}]
+    assert len(client.requests) == 3
+
+
+async def test_a_busy_server_gives_up_after_the_retries(monkeypatch):
+    monkeypatch.setattr(GeminiChat, "retry_waits", (0.0,))
+    chat, _, client = make([busy(), busy()])
+    ev = await run(chat, "hello")
+    assert ev[-1]["type"] == "error" and "503" in ev[-1]["message"]
+    assert len(client.requests) == 2
