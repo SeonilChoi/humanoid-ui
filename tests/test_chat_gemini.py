@@ -70,6 +70,7 @@ async def test_approved_moving_tool_reaches_the_gateway_and_result_goes_back():
     assert [e["type"] for e in ev] == ["assistant_delta", "tool_call", "tool_result", "assistant_delta", "turn_end"]
     sent = client.requests[1]["contents"]
     assert sent[1].role == "model" and sent[1].parts[1].function_call.name == "walk"
+    assert sent[2].role == "user"   # the Gemini API rejects role "tool"
     resp = sent[2].parts[0].function_response
     assert resp.name == "walk" and "result" in resp.response
 

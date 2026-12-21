@@ -84,5 +84,5 @@ class GeminiChat(Chat):
                 text, is_error = await self._call(call_id, c.name, {} if c.args is None else c.args, emit)
                 results.append(types.Part.from_function_response(
                     name=c.name, response={"error": text} if is_error else {"result": text}))
-            self.messages.append(types.Content(role="tool", parts=results))
+            self.messages.append(types.Content(role="user", parts=results))   # the Gemini API takes only user / model
         await emit({"type": "turn_end", "stop_reason": "max_tool_rounds"})
