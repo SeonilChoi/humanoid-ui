@@ -127,6 +127,18 @@ def _leaf(e: BaseException) -> str:
     return f"{type(e).__name__}: {e}"
 
 
+def _bad_argument(tools: list[dict], name: str, args: dict) -> Optional[str]:
+    """The first argument whose type does not fit the tool's schema (same rule as the gateway's number check)."""
+    schema = next((t.get("input_schema") or {} for t in tools if t.get("name") == name), {})
+    for key, val in args.items():
+        kind = (schema.get("properties") or {}).get(key, {}).get("type")
+        if kind == "number" and (isinstance(val, bool) or not isinstance(val, (int, float))):
+            return f"{key}: not a number"
+        if kind == "string" and not isinstance(val, str):
+            return f"{key}: not a string"
+    return None
+
+
 def _result_payload(text: str) -> Any:
     try:
         return json.loads(text)
@@ -179,9 +191,14 @@ class Chat:
     async def _call(self, call_id: str, name: str, args: Any, emit: Emit) -> tuple[str, bool]:
         """Approval gate, then the gateway. Returns (result text, is_error); the screen gets both events."""
         gated = self.s.confirm_moving_tools and name in self.s.moving_tools
-        await emit({"type": "tool_call", "id": call_id, "name": name, "input": args, "needs_approval": gated})
+        # a call the gateway would reject anyway is not shown for approval, and is not sent
+        bad = _bad_argument(await self.port.tools(), name, args) if gated and isinstance(args, dict) else None
+        await emit({"type": "tool_call", "id": call_id, "name": name, "input": args,
+                    "needs_approval": gated and bad is None})
         if not isinstance(args, dict):
             return await self._shown(emit, call_id, name, "tool input is not an object", True)
+        if bad:
+            return await self._shown(emit, call_id, name, f"invalid argument: {bad}; nothing was sent", True)
         if gated:
             fut = asyncio.get_running_loop().create_future()
             self._approvals[call_id] = fut

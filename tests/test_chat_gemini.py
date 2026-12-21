@@ -169,3 +169,18 @@ async def test_a_daily_quota_error_says_which_limit_and_when_it_frees_up():
     ev = await run(chat, "hello")
     m = ev[-1]["message"]
     assert ev[-1]["type"] == "error" and "per day limit" in m and "Limit: 20." in m and "retry in 2h16m" in m
+
+
+async def test_a_call_with_a_wrong_argument_type_is_not_offered_for_approval(monkeypatch):
+    chat, port, _ = make([[chunk(call("walk", {"vx": "fast", "duration": 2}, "c1"), finish="STOP")],
+                          [chunk(text("sorry"), finish="STOP")]])
+
+    async def tools():
+        return [{"name": "walk", "description": "walk", "input_schema": {
+            "type": "object", "properties": {"vx": {"type": "number"}, "duration": {"type": "number"}}}}]
+
+    monkeypatch.setattr(port, "tools", tools)
+    ev = await run(chat, "walk fast", answer=True)
+    assert port.calls == []
+    assert ev[0]["type"] == "tool_call" and ev[0]["needs_approval"] is False
+    assert ev[1]["type"] == "tool_result" and ev[1]["is_error"] and "vx: not a number" in str(ev[1]["result"])
