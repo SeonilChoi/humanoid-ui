@@ -23,6 +23,7 @@ class GeminiChat(Chat):
     CREDENTIALS_HINT = "LLM API key is missing or invalid: set GEMINI_API_KEY (a Google AI Studio key), then restart."
 
     _ids = itertools.count(1)
+    idle_timeout = 60.0   # s without a chunk from the API: the turn ends with an error instead of hanging
     retry_waits = (2.0, 5.0, 10.0)   # s before each new attempt; nothing was shown or run yet, so a retry is safe
 
     def _user_message(self, text: str) -> Any:
@@ -46,6 +47,8 @@ class GeminiChat(Chat):
             if e.code == 429:
                 return "LLM API rate limit reached; try again shortly."
             return f"LLM API error {e.code}: {msg}"
+        if isinstance(e, asyncio.TimeoutError):
+            return f"The LLM API did not answer within {self.idle_timeout:g} s; send the message again."
         if isinstance(e, httpx.TransportError):
             return "Cannot reach the LLM API (network)."
         return super()._error_message(e)
@@ -57,9 +60,14 @@ class GeminiChat(Chat):
                 parts: list[types.Part] = []
                 finish = None
                 try:
-                    stream = await self.client.aio.models.generate_content_stream(
-                        model=self.s.model, contents=list(self.messages), config=config)
-                    async for chunk in stream:
+                    stream = await asyncio.wait_for(self.client.aio.models.generate_content_stream(
+                        model=self.s.model, contents=list(self.messages), config=config), self.idle_timeout)
+                    chunks = stream.__aiter__()
+                    while True:
+                        try:
+                            chunk = await asyncio.wait_for(chunks.__anext__(), self.idle_timeout)
+                        except StopAsyncIteration:
+                            break
                         feedback = getattr(chunk, "prompt_feedback", None)
                         if feedback is not None and getattr(feedback, "block_reason", None):
                             finish = "SAFETY"

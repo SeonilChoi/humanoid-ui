@@ -143,3 +143,18 @@ async def test_a_busy_server_gives_up_after_the_retries(monkeypatch):
     ev = await run(chat, "hello")
     assert ev[-1]["type"] == "error" and "503" in ev[-1]["message"]
     assert len(client.requests) == 2
+
+
+async def test_a_silent_api_ends_the_turn_with_an_error(monkeypatch):
+    monkeypatch.setattr(GeminiChat, "idle_timeout", 0.05)
+    chat, _, client = make([[chunk(text("hi"), finish="STOP")]])
+
+    async def silent(model, contents, config):
+        async def gen():
+            await asyncio.sleep(5)
+            yield chunk(text("late"), finish="STOP")
+        return gen()
+
+    client.aio.models.generate_content_stream = silent
+    ev = await run(chat, "hello")
+    assert ev[-1]["type"] == "error" and "did not answer" in ev[-1]["message"]
