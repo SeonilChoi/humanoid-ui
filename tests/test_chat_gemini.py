@@ -158,3 +158,14 @@ async def test_a_silent_api_ends_the_turn_with_an_error(monkeypatch):
     client.aio.models.generate_content_stream = silent
     ev = await run(chat, "hello")
     assert ev[-1]["type"] == "error" and "did not answer" in ev[-1]["message"]
+
+
+async def test_a_daily_quota_error_says_which_limit_and_when_it_frees_up():
+    msg = ("You exceeded your current quota, please check your plan and billing details.\n"
+           "* Quota exceeded for metric: x/generate_content_free_tier_requests, limit: 20, model: m, "
+           "description: Generate content requests per day limit exceeded on Free Tier. See https://x.\n"
+           "Please retry in 2h16m48.25s.")
+    chat, _, _ = make([errors.APIError(429, {"error": {"code": 429, "message": msg, "status": "RESOURCE_EXHAUSTED"}})])
+    ev = await run(chat, "hello")
+    m = ev[-1]["message"]
+    assert ev[-1]["type"] == "error" and "per day limit" in m and "Limit: 20." in m and "retry in 2h16m" in m

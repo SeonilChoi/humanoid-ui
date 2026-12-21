@@ -19,6 +19,17 @@ REFUSALS = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "
 TRANSIENT = {500, 502, 503, 504}   # server side and temporary (e.g. 503 "high demand"): the request is sent again
 
 
+def _quota_message(msg: str) -> str:
+    """What the API says about the limit (which one, for which model) and when it frees up, on one line."""
+    lines = [ln.strip(" *") for ln in msg.splitlines()]
+    what = next((ln.split("description:", 1)[1].strip() for ln in lines if "description:" in ln), "")
+    limit = next((ln.split("limit:", 1)[1].split(",")[0].strip() for ln in lines if "limit:" in ln), "")
+    retry = next((ln for ln in lines if ln.lower().startswith("please retry in")), "")
+    if not (what or retry):
+        return "LLM API rate limit reached; try again shortly."
+    return " ".join(p for p in ("LLM API quota reached (429).", what, f"Limit: {limit}." if limit else "", retry) if p)
+
+
 class GeminiChat(Chat):
     CREDENTIALS_HINT = "LLM API key is missing or invalid: set GEMINI_API_KEY (a Google AI Studio key), then restart."
 
@@ -45,7 +56,7 @@ class GeminiChat(Chat):
             if e.code in (401, 403) or "API key" in msg or "API_KEY" in msg:
                 return self.CREDENTIALS_HINT
             if e.code == 429:
-                return "LLM API rate limit reached; try again shortly."
+                return _quota_message(msg)
             return f"LLM API error {e.code}: {msg}"
         if isinstance(e, asyncio.TimeoutError):
             return f"The LLM API did not answer within {self.idle_timeout:g} s; send the message again."
